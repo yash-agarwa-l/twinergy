@@ -87,7 +87,7 @@ class _RoomChartState extends State<RoomChart> {
           ),
         ),
         const SizedBox(height: 12),
-        const ChartLegend(),
+        ChartLegend(crossings: showsCrossings(widget.history)),
       ],
     );
   }
@@ -104,7 +104,9 @@ class _RoomChartState extends State<RoomChart> {
 }
 
 class ChartLegend extends StatelessWidget {
-  const ChartLegend({super.key});
+  const ChartLegend({super.key, required this.crossings});
+
+  final bool crossings;
 
   @override
   Widget build(BuildContext context) {
@@ -124,8 +126,10 @@ class ChartLegend extends StatelessWidget {
           mark: _Mark.steps,
           color: colors.people,
         ),
-        _LegendItem(label: 'Entry', mark: _Mark.up, color: tokens.textBody),
-        _LegendItem(label: 'Exit', mark: _Mark.down, color: tokens.textBody),
+        if (crossings) ...[
+          _LegendItem(label: 'Entry', mark: _Mark.up, color: tokens.textBody),
+          _LegendItem(label: 'Exit', mark: _Mark.down, color: tokens.textBody),
+        ],
       ],
     );
   }

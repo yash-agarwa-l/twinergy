@@ -20,6 +20,10 @@ class ChartColors {
   Color get people => tokens.gold;
 }
 
+/// On longer ranges the entry and exit marks would merge into a solid band.
+bool showsCrossings(History history) =>
+    history.to.difference(history.from) <= const Duration(hours: 6);
+
 class ChartPainter extends CustomPainter {
   ChartPainter({
     required this.history,
@@ -200,6 +204,7 @@ class ChartPainter extends CustomPainter {
 
   /// Entries point up, exits point down, both on the time axis.
   void _paintEvents(Canvas canvas, Rect plot) {
+    if (!showsCrossings(history)) return;
     final paint = Paint()..color = tokens.textBody.withValues(alpha: 0.75);
     for (final e in history.events) {
       if (e.at.isBefore(history.from) || e.at.isAfter(history.to)) continue;

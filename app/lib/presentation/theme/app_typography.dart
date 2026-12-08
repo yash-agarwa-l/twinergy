@@ -28,8 +28,8 @@ class AppTypography {
     required Color strong,
     required Color body,
     required Color muted,
-  }) : hero = _inter(60, 300, strong, height: 1, letterSpacingEm: -0.025),
-       count = _inter(24, 400, strong, height: 1.1, letterSpacingEm: -0.025),
+  }) : hero = _inter(60, 500, strong, height: 1, letterSpacingEm: -0.025),
+       count = _inter(24, 500, strong, height: 1.1, letterSpacingEm: -0.025),
        roomTitle = _inter(
          20,
          500,
@@ -46,7 +46,7 @@ class AppTypography {
        ),
        metricValue = _inter(
          18,
-         400,
+         500,
          strong,
          height: 1.2,
          letterSpacingEm: -0.025,
