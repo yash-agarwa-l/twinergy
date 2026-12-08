@@ -52,7 +52,6 @@ class DeviceTile extends ConsumerWidget {
                     Text(
                       device.deviceId,
                       style: context.text.bodyStrong,
-                      overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       deviceTypeLabel(device.type),

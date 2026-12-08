@@ -37,6 +37,7 @@ class _RoomSettingsFormState extends ConsumerState<RoomSettingsForm> {
   bool _saving = false;
   bool _leave = false;
   Failure? _failure;
+  final _failureKey = GlobalKey();
 
   @override
   void initState() {
@@ -131,7 +132,14 @@ class _RoomSettingsFormState extends ConsumerState<RoomSettingsForm> {
     } on Failure catch (failure) {
       if (mounted) _failure = failure;
     }
-    if (mounted) setState(() => _saving = false);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (_failure != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _failureKey.currentContext;
+        if (target != null) Scrollable.ensureVisible(target);
+      });
+    }
   }
 
   Future<void> _reset() async {
@@ -203,7 +211,7 @@ class _RoomSettingsFormState extends ConsumerState<RoomSettingsForm> {
               ],
               const SizedBox(height: AppSpace.section),
               if (_failure != null) ...[
-                FailureBanner(failure: _failure!),
+                FailureBanner(key: _failureKey, failure: _failure!),
                 const SizedBox(height: 16),
               ],
               PrimaryButton(

@@ -49,7 +49,7 @@ class FailureBanner extends StatelessWidget {
                 Expanded(
                   child: Text(
                     needsKey
-                        ? 'An admin key is needed for this. ${failure.message}'
+                        ? 'An admin key is needed for this. Add the right one in Settings.'
                         : failure.message,
                     style: context.text.body.copyWith(color: colors.fg),
                   ),
