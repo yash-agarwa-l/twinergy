@@ -23,6 +23,7 @@ class HistoryScreen extends ConsumerWidget {
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(historyProvider);
     ref.invalidate(heatmapProvider);
+    ref.invalidate(dailySummariesProvider);
     await ref.read(liveRoomsProvider.notifier).refresh();
   }
 

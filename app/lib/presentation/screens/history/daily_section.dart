@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../application/clock_provider.dart';
 import '../../../application/history_provider.dart';
-import '../../../application/repositories.dart';
 import '../../../application/room_provider.dart';
 import '../../../domain/entities/daily_summary.dart';
 import '../../format/formatters.dart';
@@ -14,14 +12,6 @@ import '../../widgets/async_view.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/skeleton.dart';
-
-final _rangeDailyProvider = FutureProvider.autoDispose
-    .family<List<DailySummary>, HistoryQuery>((ref, query) {
-      final window = historyWindow(query.selection, ref.read(clockProvider));
-      return ref
-          .watch(roomRepositoryProvider)
-          .daily(query.roomId, from: window.from, to: window.to);
-    });
 
 const _firstShown = 14;
 
@@ -41,7 +31,7 @@ class _DailySectionState extends ConsumerState<DailySection> {
   Widget build(BuildContext context) {
     final selection = ref.watch(historySelectionProvider(widget.roomId));
     final query = HistoryQuery(widget.roomId, selection);
-    final value = ref.watch(_rangeDailyProvider(query));
+    final value = ref.watch(dailySummariesProvider(query));
     final high =
         ref.watch(
           roomProvider(
@@ -58,7 +48,7 @@ class _DailySectionState extends ConsumerState<DailySection> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: AsyncView(
             value: value,
-            onRetry: () => ref.invalidate(_rangeDailyProvider(query)),
+            onRetry: () => ref.invalidate(dailySummariesProvider(query)),
             loading: const SkeletonBox(height: 120, radius: 12),
             data: (days) {
               final list = days.reversed.toList();

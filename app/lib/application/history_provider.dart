@@ -204,17 +204,13 @@ class LiveHistoryNotifier extends AsyncNotifier<History> {
 
 typedef DaysQuery = ({String roomId, int days});
 
-/// Per-day totals for the last `days` days, oldest first.
+/// Per-day totals for the chosen range, oldest first.
 final dailySummariesProvider = FutureProvider.autoDispose
-    .family<List<DailySummary>, DaysQuery>((ref, q) {
-      final now = ref.read(clockProvider);
+    .family<List<DailySummary>, HistoryQuery>((ref, query) {
+      final window = historyWindow(query.selection, ref.read(clockProvider));
       return ref
           .watch(roomRepositoryProvider)
-          .daily(
-            q.roomId,
-            from: startOfIstDay(now).subtract(Duration(days: q.days - 1)),
-            to: now,
-          );
+          .daily(query.roomId, from: window.from, to: window.to);
     });
 
 /// Average people per weekday and hour over the last `days` days.
