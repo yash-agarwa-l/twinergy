@@ -76,6 +76,7 @@ export function buildHistory(store: Store, room: RoomRow, from: number, to: numb
     }
     const snaps = store.counter.snapshotsBetween(room.id, from - COUNT_COVERS_MS, to)
     snaps.forEach((s, i) => {
+      if (!s.usable) return
       const next = snaps[i + 1]
       const start = Math.max(s.t, from)
       const end = Math.min(to, next ? Math.min(next.t, s.t + COUNT_COVERS_MS) : s.t + COUNT_COVERS_MS)

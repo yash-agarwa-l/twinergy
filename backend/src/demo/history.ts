@@ -91,7 +91,7 @@ export function seedPastAlertsAndEvents(store: Store, engine: Engine, rooms: Roo
     }
     const j301 = rooms.find((r) => r.scenario.name === 'J301')
     const j401 = rooms.find((r) => r.scenario.name === 'J401')
-    if (j301) engine.recordEvent(j301.id, now - 2 * DAY_MS, 'counter_restart', 'Counter restarted (session 3)')
+    if (j301) engine.recordEvent(j301.id, now - 2 * DAY_MS, 'counter_restart', 'Counter restarted, count kept')
     if (j401) engine.recordEvent(j401.id, now - 3 * DAY_MS + 100 * MINUTE_MS, 'count_reset', 'Count reset from 2 to 0 by admin.iyer')
   })
 }

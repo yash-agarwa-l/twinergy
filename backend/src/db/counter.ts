@@ -30,6 +30,8 @@ export interface NewSnapshot {
 export interface SnapshotPoint {
   t: number
   rawCount: number
+  /** 1 when the sensor worked and was calibrated, so the count can be trusted */
+  usable: number
 }
 
 export const totalEntries = (s: CounterState): number => s.carriedEntries + s.lastEntries
@@ -60,12 +62,12 @@ export function createCounterRepo(db: DatabaseSync) {
   )
   const between = stmt<SnapshotPoint>(
     db,
-    `SELECT received_at AS t, raw_count AS rawCount FROM counter_snapshots
+    `SELECT received_at AS t, raw_count AS rawCount, sensor_ready AND baseline_ready AS usable FROM counter_snapshots
      WHERE room_id = ? AND received_at >= ? AND received_at < ? ORDER BY received_at`,
   )
   const lastBefore = stmt<SnapshotPoint>(
     db,
-    `SELECT received_at AS t, raw_count AS rawCount FROM counter_snapshots
+    `SELECT received_at AS t, raw_count AS rawCount, sensor_ready AND baseline_ready AS usable FROM counter_snapshots
      WHERE room_id = ? AND received_at < ? ORDER BY received_at DESC LIMIT 1`,
   )
   const lastPositive = stmt<{ t: number | null }>(

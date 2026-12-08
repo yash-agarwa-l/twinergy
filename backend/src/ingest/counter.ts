@@ -116,7 +116,7 @@ export function ingestCounter(store: Store, engine: Engine, r: CounterReading, n
 
     const room = device.roomId
     if (room) {
-      if (restarted) engine.recordEvent(room, now, 'counter_restart', `Counter restarted (session ${state.session})`)
+      if (restarted) engine.recordEvent(room, now, 'counter_restart', 'Counter restarted, count kept')
       if (device.baselineReady === 0 && r.baselineReady) {
         engine.recordEvent(room, now, 'calibrated', 'Doorway calibration finished')
         const slope = store.runtime.get(room)?.co2Slope ?? 0
