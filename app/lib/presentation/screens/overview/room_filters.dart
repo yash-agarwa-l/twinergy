@@ -6,6 +6,7 @@ import '../../../application/overview_provider.dart';
 import '../../../domain/services/room_rules.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_tokens.dart';
+import '../../widgets/choice_pill.dart';
 import '../../widgets/section_header.dart';
 
 String filterLabel(RoomFilter f) => switch (f) {
@@ -114,69 +115,17 @@ class _FilterChips extends ConsumerWidget {
         itemBuilder: (context, i) {
           final f = RoomFilter.values[i];
           final count = numbers.length > i ? numbers[i] : null;
-          return _FilterChip(
+          return ChoicePill(
             label: count == null || f == RoomFilter.all
                 ? filterLabel(f)
                 : '${filterLabel(f)} $count',
-            semantic: count == null
+            semanticLabel: count == null
                 ? filterLabel(f)
                 : '${filterLabel(f)}, $count rooms',
             selected: f == filter,
             onTap: () => ref.read(roomFilterProvider.notifier).set(f),
           );
         },
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.semantic,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final String semantic;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.tokens;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: semantic,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Center(
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              color: selected ? tokens.brandFill : tokens.card,
-              shape: StadiumBorder(
-                side: BorderSide(
-                  color: selected
-                      ? tokens.brand.withValues(alpha: 0.5)
-                      : tokens.border,
-                ),
-              ),
-            ),
-            child: Text(
-              label,
-              style: context.text.secondaryMedium.copyWith(
-                color: selected ? tokens.brand : tokens.textBody,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
