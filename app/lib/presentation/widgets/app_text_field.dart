@@ -83,6 +83,7 @@ class AppTextField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             counterText: '',
+            errorMaxLines: 3,
             errorText: errorText,
             errorStyle: context.text.secondary.copyWith(color: tokens.high.fg),
             errorBorder: OutlineInputBorder(

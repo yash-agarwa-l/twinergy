@@ -66,11 +66,10 @@ class _AddRoomFormState extends ConsumerState<_AddRoomForm> {
   String? get _hostelError => _text(_hostel, 'a hostel name');
   String? get _floorError => _inRange(_floor, -5, 100)
       ? null
-      : 'Enter a floor from -5 to 100. Use 0 for the ground floor.';
+      : 'Use a floor from -5 to 100 (0 is ground).';
   String? get _nameError => _text(_name, 'a room name');
-  String? get _capacityError => _inRange(_capacity, 1, 10000)
-      ? null
-      : 'Enter a whole number from 1 to 10,000.';
+  String? get _capacityError =>
+      _inRange(_capacity, 1, 10000) ? null : 'Use 1 to 10,000 people.';
 
   Future<void> _save() async {
     setState(() => _showErrors = true);

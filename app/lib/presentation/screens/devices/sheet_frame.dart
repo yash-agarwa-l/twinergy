@@ -9,6 +9,7 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    useRootNavigator: true,
     useSafeArea: true,
     showDragHandle: true,
     backgroundColor: tokens.card,

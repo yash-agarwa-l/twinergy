@@ -48,7 +48,7 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final device = detail.device;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [

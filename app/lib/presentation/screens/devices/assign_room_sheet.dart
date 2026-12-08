@@ -6,7 +6,6 @@ import '../../../application/devices_provider.dart';
 import '../../../domain/entities/device.dart';
 import '../../../domain/entities/enums.dart';
 import '../../../domain/entities/failure.dart';
-import '../../format/labels.dart';
 import '../../format/formatters.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/buttons.dart';
@@ -91,7 +90,7 @@ class _AssignListState extends ConsumerState<_AssignList> {
         ),
         const SizedBox(height: 4),
         Text(
-          '${device.deviceId} is ${deviceTypeLabel(device.type).toLowerCase()}. '
+          '${device.deviceId} is ${device.type == DeviceType.air ? 'an air node' : 'a door counter'}. '
           'A room can have one of each kind.',
           style: context.text.bodyMuted,
         ),
