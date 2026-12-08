@@ -28,6 +28,9 @@ Decisions where the spec is open or conflicts with itself:
 - Readings, snapshots and events store `room_id` on arrival, so moving a device does not rewrite history.
 - Vacancy needs both a count of 0 and non-rising CO2 for the whole timeout.
 - A counter that is uncalibrated, faulty or offline does not contribute a count: the room uses the CO2-only rules. An offline air node leaves the count-only rules.
+- Rule 5 says CO2 "falling for 30 min". A room that already sits at its empty level cannot keep falling, so the rule is "not rising, and within the margin on average over the window".
+- The spec's `room_state` history table is not kept. `room_runtime` holds the current state and `room_minutes` counts occupied and vacant time, where only confirmed `vacant` counts as vacant.
+- Readings from unassigned devices are not stored.
 - `counter_snapshots` is written on change and once a minute, not every second.
 - `room_minutes` holds the one-minute summaries (kept 1 year). Raw rows are kept 30 days. History up to 2 h reads raw rows; longer ranges, heatmap and daily read `room_minutes`.
 

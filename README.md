@@ -1,0 +1,82 @@
+# Twinergy Room Monitor
+
+Shows each room's door count (VL53L8CX) and air quality (SCD40) on one screen, and combines them into one state: occupied, likely occupied, vacant, likely vacant or unknown.
+
+- `app/`: Flutter app (Android, web)
+- `backend/`: TypeScript server that takes sensor data, works out room states and serves the app
+- `docs/`: [spec](docs/SPEC.md), [API contract](docs/API.md), [design and decisions](docs/PLAN.md)
+
+Needs Node 24+ and Flutter 3.38+.
+
+## Try it without sensors
+
+```sh
+cd backend
+npm install
+npm run demo          # simulated rooms on http://localhost:3000
+```
+
+In a second terminal:
+
+```sh
+cd app
+flutter run -d chrome # or an Android emulator
+```
+
+The demo uses its own database (`backend/data/demo.db`) and starts fresh each time. Its rooms cover the main cases: occupied, vacant, a drifted count, high CO2, an offline sensor, an uncalibrated counter and a new device waiting for a room.
+
+## Run it with real sensors
+
+1. Start the server on a computer on the same network as the boards:
+   ```sh
+   cd backend
+   npm install && npm run build
+   cp .env.example .env   # then edit it
+   npm start
+   ```
+2. **Air node:** set its server address to `http://<computer's IP>:3000/api/sensor-data`. The payload needs no change.
+3. **Doorway counter**, either:
+   - keep today's firmware and let the server poll it: `COUNTER_POLL=Twinergy_Counter_01@http://<counter's IP>` in `.env`, with a fixed IP for the counter; or
+   - have the firmware post to `/api/counter-data` ([fields](docs/API.md)). Prefer this: it works across networks and detects restarts reliably.
+4. In the app, open **Settings** and enter `http://<computer's IP>:3000`.
+5. Open **Devices**, add a room and assign both boards to it. Boards show up there by themselves once they send data.
+
+Assigning a counter starts the room's count at 0, so do it while the room is empty, or reset the count later from the room screen.
+
+## Server settings (`backend/.env`)
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT`, `HOST` | `3000`, `0.0.0.0` | Where the server listens |
+| `DB_PATH` | `data/twinergy.db` | SQLite file; back this up |
+| `ADMIN_KEY` | none | If set, the app needs this key to add rooms, assign devices, change limits and reset counts |
+| `DEVICE_API_KEY` | none | If set, boards must send it as `x-device-key` |
+| `COUNTER_POLL` | none | Counters to poll: `id@http://host,id2@http://host2` |
+
+Without keys, anyone on the network can change settings and post readings. That is fine on a lab hotspot only. Reading data never needs a key, because there are no logins yet. Before the server leaves the local network, set both keys and put it behind HTTPS.
+
+## Build the Android app
+
+```sh
+cd app
+flutter build apk --release --dart-define=API_URL=http://<server>:3000
+```
+
+`API_URL` is the default server; it can be changed in Settings. The release build is signed with the debug key, which is enough for installing it by hand but not for the Play Store.
+
+## Code structure
+
+The app has four layers, and imports only point downwards:
+
+| Layer | Holds |
+| --- | --- |
+| `presentation/` | screens, shared widgets, theme, router |
+| `application/` | Riverpod providers: live rooms, history, alerts, devices, settings |
+| `data/` | HTTP client, WebSocket, JSON mapping, repository implementations |
+| `domain/` | entities, repository interfaces, pure rules |
+
+`data/` implements the interfaces in `domain/`, and `bootstrap.dart` connects the two. In the backend, SQL lives only in `src/db/` and the room rules in `src/engine/` are pure functions.
+
+## Not built yet
+
+Logins and roles, push notifications, the installer check screen, floor-level default limits, remote recalibration, lights and AC control, and the firmware changes listed in the spec.

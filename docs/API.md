@@ -39,6 +39,9 @@ An unknown `device_id` is registered with no room and shows up as "New". At most
 ### Moving a device
 Every reading, snapshot and event stores the `room_id` at the time it arrived, and all room data (history, slope, empty level, today's totals, CSV) is selected by that. Moving a device never moves its past. When a counter is assigned to a room, that room's count starts at 0.
 
+### Duplicate IDs
+Two boot times interleaving under one ID mean two boards share it. The newcomer gets `409 duplicate_device`, the count goes back to what it was before the newcomer, and a `duplicate_device` alert opens. If the first board stays silent past the offline limit, the other one is accepted as its replacement. An ID already registered as the other type gets `409 device_type_mismatch`.
+
 ## Shared types
 
 ```ts
