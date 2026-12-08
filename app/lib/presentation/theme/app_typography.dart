@@ -55,6 +55,8 @@ class AppTypography {
        bodyStrong = _inter(14, 500, strong, height: 1.45),
        bodyMuted = _inter(14, 400, muted, height: 1.45),
        secondary = _inter(12, 400, muted, height: 1.4),
+       secondaryMedium = _inter(12, 500, muted, height: 1.4),
+       microMedium = _inter(11, 500, muted, height: 1.3),
        label = _inter(12, 500, muted, height: 1.3, letterSpacingEm: 0.1),
        micro = _inter(11, 400, muted, height: 1.3);
 
@@ -70,6 +72,9 @@ class AppTypography {
   final TextStyle bodyStrong;
   final TextStyle bodyMuted;
   final TextStyle secondary;
+
+  final TextStyle secondaryMedium;
+  final TextStyle microMedium;
 
   /// Small uppercase section label; write the text in upper case.
   final TextStyle label;
