@@ -40,34 +40,29 @@ class AppBottomBar extends StatelessWidget {
             color: tokens.background.withValues(alpha: 0.85),
             border: Border(top: BorderSide(color: tokens.hairline)),
           ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: SafeArea(
-              top: false,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppSpace.maxWidth,
-                  ),
-                  child: SizedBox(
-                    height: height,
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < _items.length; i++)
-                          Expanded(
-                            child: _BarItem(
-                              label: _items[i].$1,
-                              icon: _items[i].$2,
-                              selected: i == currentIndex,
-                              showDot: i == 1 && alertCount > 0,
-                              semanticsLabel: i == 1 && alertCount > 0
-                                  ? 'Alerts, $alertCount active'
-                                  : _items[i].$1,
-                              onTap: () => onSelected(i),
-                            ),
+          child: SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppSpace.maxWidth),
+                child: SizedBox(
+                  height: height,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < _items.length; i++)
+                        Expanded(
+                          child: _BarItem(
+                            label: _items[i].$1,
+                            icon: _items[i].$2,
+                            selected: i == currentIndex,
+                            showDot: i == 1 && alertCount > 0,
+                            semanticsLabel: i == 1 && alertCount > 0
+                                ? 'Alerts, $alertCount active'
+                                : _items[i].$1,
+                            onTap: () => onSelected(i),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
               ),
