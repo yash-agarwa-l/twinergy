@@ -1,0 +1,40 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../domain/entities/app_settings.dart';
+import '../domain/repositories/settings_repository.dart';
+import 'api_client.dart';
+
+const _definedUrl = String.fromEnvironment('API_URL');
+
+class PrefsSettingsRepository implements SettingsRepository {
+  PrefsSettingsRepository(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  @override
+  String get defaultBaseUrl {
+    if (_definedUrl.isNotEmpty) return normalizeBaseUrl(_definedUrl);
+    final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    return android ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
+  }
+
+  @override
+  AppSettings load() => AppSettings(
+    baseUrl: _prefs.getString('baseUrl') ?? defaultBaseUrl,
+    adminKey: _prefs.getString('adminKey') ?? '',
+    displayName: _prefs.getString('displayName') ?? '',
+    themeMode: ThemeModeSetting.values.firstWhere(
+      (m) => m.name == _prefs.getString('themeMode'),
+      orElse: () => ThemeModeSetting.system,
+    ),
+  );
+
+  @override
+  Future<void> save(AppSettings settings) async {
+    await _prefs.setString('baseUrl', settings.baseUrl);
+    await _prefs.setString('adminKey', settings.adminKey);
+    await _prefs.setString('displayName', settings.displayName);
+    await _prefs.setString('themeMode', settings.themeMode.name);
+  }
+}
