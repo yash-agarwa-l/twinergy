@@ -130,6 +130,7 @@ enum RestartDetection {
   const RestartDetection(this.wire);
   final String wire;
 
-  static RestartDetection? parse(Object? raw) =>
-      raw == null ? null : _parse(values, (v) => v.wire, raw, reliable);
+  static RestartDetection? parse(Object? raw) => raw == null
+      ? null
+      : _parse<RestartDetection>(values, (v) => v.wire, raw, reliable);
 }
