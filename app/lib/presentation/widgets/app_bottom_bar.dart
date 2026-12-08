@@ -40,29 +40,34 @@ class AppBottomBar extends StatelessWidget {
             color: tokens.background.withValues(alpha: 0.85),
             border: Border(top: BorderSide(color: tokens.hairline)),
           ),
-          child: SafeArea(
-            top: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: AppSpace.maxWidth),
-                child: SizedBox(
-                  height: height,
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < _items.length; i++)
-                        Expanded(
-                          child: _BarItem(
-                            label: _items[i].$1,
-                            icon: _items[i].$2,
-                            selected: i == currentIndex,
-                            showDot: i == 1 && alertCount > 0,
-                            semanticsLabel: i == 1 && alertCount > 0
-                                ? 'Alerts, $alertCount active'
-                                : _items[i].$1,
-                            onTap: () => onSelected(i),
+          child: Material(
+            type: MaterialType.transparency,
+            child: SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppSpace.maxWidth,
+                  ),
+                  child: SizedBox(
+                    height: height,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < _items.length; i++)
+                          Expanded(
+                            child: _BarItem(
+                              label: _items[i].$1,
+                              icon: _items[i].$2,
+                              selected: i == currentIndex,
+                              showDot: i == 1 && alertCount > 0,
+                              semanticsLabel: i == 1 && alertCount > 0
+                                  ? 'Alerts, $alertCount active'
+                                  : _items[i].$1,
+                              onTap: () => onSelected(i),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -100,41 +105,44 @@ class _BarItem extends StatelessWidget {
       selected: selected,
       label: semanticsLabel,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(icon, size: 22, color: color),
-                if (showDot)
-                  Positioned(
-                    right: -2,
-                    top: -2,
-                    child: Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: tokens.high.fg,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: tokens.background,
-                          width: 1.5,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(icon, size: 22, color: color),
+                  if (showDot)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: tokens.high.fg,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: tokens.background,
+                            width: 1.5,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              style: context.text.secondaryMedium.copyWith(color: color),
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                style: context.text.secondaryMedium.copyWith(color: color),
+              ),
+            ],
+          ),
         ),
       ),
     );
