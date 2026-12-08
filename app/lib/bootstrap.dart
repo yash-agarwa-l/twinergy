@@ -9,10 +9,10 @@ import 'data/api_client.dart';
 import 'data/api_device_repository.dart';
 import 'data/api_export_repository.dart';
 import 'data/api_room_repository.dart';
+import 'data/csv/csv_sharer.dart';
 import 'data/http_server_probe.dart';
 import 'data/live_socket.dart';
 import 'data/prefs_settings_repository.dart';
-import 'data/share_csv_sharer.dart';
 
 /// Binds the abstract repositories to the HTTP and WebSocket implementations. The client
 /// is rebuilt, and the socket reconnected, whenever the base URL or admin key changes.
@@ -31,7 +31,7 @@ List<Override> buildOverrides(SharedPreferences prefs) {
       PrefsSettingsRepository(prefs),
     ),
     serverProbeProvider.overrideWithValue(HttpServerProbe()),
-    csvSharerProvider.overrideWithValue(ShareCsvSharer()),
+    csvSharerProvider.overrideWithValue(PlatformCsvSharer()),
     roomRepositoryProvider.overrideWith(
       (ref) => ApiRoomRepository(ref.watch(client)),
     ),
