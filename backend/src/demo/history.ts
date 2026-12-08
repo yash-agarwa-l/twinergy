@@ -29,7 +29,7 @@ export function seedMinutes(store: Store, rooms: RoomRef[], from: number, to: nu
       let co2 = sc.baseCo2
       for (let t = Math.floor(from / MINUTE_MS) * MINUTE_MS; t < to; t += MINUTE_MS) {
         if (Math.floor(t / MINUTE_MS) % 15 === 0) {
-          desired = Math.max(0, Math.round(sc.capacity * presence(t) * (0.4 + Math.random() * 0.9)))
+          desired = Math.max(0, Math.round(sc.capacity * presence(t) * (Math.random() * 1.4 - 0.35)))
         }
         let entries = 0
         let exits = 0

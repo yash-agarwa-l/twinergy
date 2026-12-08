@@ -69,7 +69,7 @@ export function createMinutesRepo(db: DatabaseSync) {
   )
   const days = stmt<DayRow>(
     db,
-    `SELECT (t + :off) / 86400000 AS day, CASE WHEN SUM(count_n) > 0 THEN MAX(count_max) END AS peakCount,
+    `SELECT CAST((t + :off) / 86400000 AS INTEGER) AS day, CASE WHEN SUM(count_n) > 0 THEN MAX(count_max) END AS peakCount,
        SUM(CASE WHEN occ_n > vac_n THEN 1 ELSE 0 END) AS occupiedMinutes,
        SUM(CASE WHEN vac_n > 0 AND vac_n >= occ_n THEN 1 ELSE 0 END) AS vacantMinutes,
        CASE WHEN SUM(co2_n) > 0 THEN SUM(co2_sum) / SUM(co2_n) END AS avgCo2,
@@ -79,7 +79,7 @@ export function createMinutesRepo(db: DatabaseSync) {
   )
   const hours = stmt<HourRow>(
     db,
-    `SELECT (t + :off) / 3600000 AS bucket, SUM(count_sum) AS sum, SUM(count_n) AS n FROM room_minutes
+    `SELECT CAST((t + :off) / 3600000 AS INTEGER) AS bucket, SUM(count_sum) AS sum, SUM(count_n) AS n FROM room_minutes
      WHERE room_id = :roomId AND t >= :from AND t < :to AND count_n > 0 GROUP BY bucket`,
   )
   const prune = stmt(db, `DELETE FROM room_minutes WHERE t < ?`)

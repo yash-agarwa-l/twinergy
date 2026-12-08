@@ -90,7 +90,7 @@ export class RoomSim {
       if (this.actual > tr.min && Math.random() < (tr.leavePerMinEach * this.actual * dtSec) / 60) this.cross(-1, true)
     }
     const target = sc.baseCo2 + this.actual * sc.ppmPerPerson
-    this.co2 += (target - this.co2) * (dtSec / CO2_TAU_SEC) + noise(3) * Math.sqrt(dtSec / 5)
+    this.co2 += (target - this.co2) * (dtSec / CO2_TAU_SEC) + noise(0.8) * Math.sqrt(dtSec / 5)
   }
 
   airOnline(now: number): boolean {
