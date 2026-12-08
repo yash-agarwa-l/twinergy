@@ -40,7 +40,7 @@ export function startPoller(targets: CounterPollTarget[], store: Store, engine: 
           Date.now(),
         )
       } catch (err) {
-        next = Math.min(delay * 2, MAX_DELAY_MS)
+        next = Math.min(Math.max(delay, BASE_DELAY_MS) * 2, MAX_DELAY_MS)
         log.error({ device: target.deviceId, err: String(err), retryMs: next }, 'counter poll failed')
       }
       if (!stopped) poll(target, next)
