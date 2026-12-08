@@ -10,6 +10,7 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_tokens.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/freshness_label.dart';
+import '../../widgets/people_count.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_chip.dart';
 
@@ -45,6 +46,7 @@ class OccupancyPanel extends ConsumerWidget {
     final occupancy = room.occupancy;
     final freshness = ref.watch(roomFreshnessProvider(room));
     final dimmed = freshness != Freshness.live;
+    final health = ref.watch(counterHealthProvider(room));
     final tokens = context.tokens;
     final over = occupancy == null ? 0 : occupancy.count - room.capacity;
     return Column(
@@ -70,42 +72,13 @@ class OccupancyPanel extends ConsumerWidget {
                   StateChip(state: room.state, dimmed: dimmed),
                 ],
               ),
-              if (room.stateReason.trim().isNotEmpty) ...[
+              if (room.state != RoomState.occupied) ...[
                 const SizedBox(height: 8),
                 Text(room.stateReason, style: context.text.bodyMuted),
               ],
               const SizedBox(height: 16),
-              if (occupancy == null)
-                Text(
-                  room.hasCounter
-                      ? 'Waiting for first reading'
-                      : 'No sensor fitted',
-                  style: context.text.bodyMuted,
-                )
-              else ...[
-                Semantics(
-                  label: '${peopleCount(occupancy.count)} inside, an estimate',
-                  excludeSemantics: true,
-                  child: Opacity(
-                    opacity: dimmed ? 0.5 : 1,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text('${occupancy.count}', style: context.text.hero),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Text(
-                            occupancy.count == 1
-                                ? 'person inside'
-                                : 'people inside',
-                            style: context.text.bodyMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              PeopleCount(room: room, large: true),
+              if (occupancy != null) ...[
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 16,
@@ -123,7 +96,7 @@ class OccupancyPanel extends ConsumerWidget {
                 ),
                 if (room.state == RoomState.vacant)
                   _VacantFor(since: room.stateSince),
-                if (over > 0) ...[
+                if (over > 0 && health.hasUsableCount) ...[
                   const SizedBox(height: 8),
                   Text(
                     over == 1

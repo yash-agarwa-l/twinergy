@@ -62,6 +62,11 @@ final roomFreshnessProvider = Provider.autoDispose
       (ref, room) => roomFreshness(room, ref.watch(clockProvider)),
     );
 
+final counterHealthProvider = Provider.autoDispose
+    .family<CounterHealth, RoomSnapshot>(
+      (ref, room) => counterHealth(room, ref.watch(clockProvider)),
+    );
+
 final roomNeedsAttentionProvider = Provider.autoDispose
     .family<bool, RoomSnapshot>(
       (ref, room) => needsAttention(room, ref.watch(clockProvider)),

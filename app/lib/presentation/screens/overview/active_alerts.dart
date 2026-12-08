@@ -7,7 +7,6 @@ import '../../../application/alerts_provider.dart';
 import '../../../application/clock_provider.dart';
 import '../../../domain/entities/alert.dart';
 import '../../../domain/entities/enums.dart';
-import '../../../domain/entities/failure.dart';
 import '../../format/formatters.dart';
 import '../../format/labels.dart';
 import '../../router/routes.dart';
@@ -16,6 +15,7 @@ import '../../theme/app_tokens.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/section_header.dart';
+import '../alerts/acknowledge_flow.dart';
 
 class ActiveAlertsSection extends ConsumerWidget {
   const ActiveAlertsSection({super.key});
@@ -71,16 +71,8 @@ class _AlertCardState extends ConsumerState<AlertCard> {
 
   Future<void> _acknowledge() async {
     setState(() => _busy = true);
-    try {
-      await ref.read(alertActionsProvider).acknowledge(widget.alert);
-    } on Failure catch (failure) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(failure.message)));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await acknowledgeAlert(context, ref, widget.alert);
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -140,10 +132,10 @@ class _AlertCardState extends ConsumerState<AlertCard> {
               if (alert.isAcknowledged)
                 _AcknowledgedNote(alert: alert)
               else
-                PrimaryButton(
+                QuietButton(
                   label: 'Acknowledge',
-                  loading: _busy,
-                  onPressed: _acknowledge,
+                  destructive: true,
+                  onPressed: _busy ? null : _acknowledge,
                 ),
               if (roomId != null)
                 QuietButton(

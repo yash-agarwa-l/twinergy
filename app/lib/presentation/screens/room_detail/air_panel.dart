@@ -23,7 +23,9 @@ class AirPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final air = room.air;
-    final dimmed = ref.watch(roomFreshnessProvider(room)) != Freshness.live;
+    final dimmed =
+        ref.watch(freshnessProvider((air?.updatedAt, room.thresholds))) !=
+        Freshness.live;
     final tokens = context.tokens;
     final noData = room.hasAirNode
         ? 'Waiting for first reading'
@@ -41,9 +43,7 @@ class AirPanel extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Opacity(
-                      opacity: air.freshness == Freshness.live && !dimmed
-                          ? 1
-                          : 0.5,
+                      opacity: !dimmed ? 1 : 0.5,
                       child: Semantics(
                         label:
                             'CO2 ${formatCo2(air.co2Ppm)}, ${co2BandLabel(air.co2Band)}, ${trendLabel(air.co2Trend)}',
@@ -164,7 +164,9 @@ class VentilationHint extends ConsumerWidget {
     final minutes = ref.watch(
       clockProvider.select((now) => now.difference(since).inMinutes),
     );
-    final freshness = ref.watch(roomFreshnessProvider(room));
+    final freshness = ref.watch(
+      freshnessProvider((room.air?.updatedAt, room.thresholds)),
+    );
     if (minutes < 10 || freshness == Freshness.offline) {
       return const SizedBox.shrink();
     }

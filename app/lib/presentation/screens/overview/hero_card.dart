@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:solar_icons/solar_icons.dart';
 
 import '../../../application/clock_provider.dart';
 import '../../../application/events_provider.dart';
+import '../../../application/focus_room_provider.dart';
 import '../../../application/history_provider.dart';
 import '../../../application/room_provider.dart';
 import '../../../domain/entities/enums.dart';
@@ -18,9 +20,9 @@ import '../../widgets/event_tile.dart';
 import '../../widgets/freshness_label.dart';
 import '../../widgets/metric_tile.dart';
 import '../../widgets/occupancy_bars.dart';
+import '../../widgets/people_count.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/state_chip.dart';
-import 'focus_room.dart';
 import 'room_tile.dart';
 
 class FocusRoomSection extends ConsumerWidget {
@@ -57,13 +59,14 @@ class HeroCard extends ConsumerWidget {
     final dimmed = freshness != Freshness.live;
     final tokens = context.tokens;
     final occupancy = room.occupancy;
+    final health = ref.watch(counterHealthProvider(room));
     return AppCard(
       radius: AppRadius.hero,
       padding: const EdgeInsets.all(16),
       highlight: ref.watch(roomNeedsAttentionProvider(room)),
       semanticLabel:
           '${room.name}, ${roomStateLabel(room.state)}. ${room.stateReason}. '
-          '${occupancy == null ? 'No people count' : '${peopleCount(occupancy.count)} inside'}'
+          '${occupancy == null || !health.hasUsableCount ? 'No people count' : '${peopleCount(occupancy.count)} inside'}'
           '${freshness == Freshness.live
               ? ''
               : freshness == Freshness.stale
@@ -91,14 +94,14 @@ class HeroCard extends ConsumerWidget {
                 StateChip(state: room.state, dimmed: dimmed),
               ],
             ),
-            if (room.stateReason.trim().isNotEmpty) ...[
+            if (room.state != RoomState.occupied) ...[
               const SizedBox(height: 8),
               Text(room.stateReason, style: context.text.bodyMuted),
             ],
             const SizedBox(height: 20),
-            _Count(room: room, dimmed: dimmed),
+            PeopleCount(room: room, large: true),
             const SizedBox(height: 16),
-            _Metrics(room: room, dimmed: dimmed),
+            _Metrics(room: room),
             const SizedBox(height: 16),
             _HourBars(roomId: room.id),
             const SizedBox(height: 4),
@@ -119,57 +122,25 @@ class HeroCard extends ConsumerWidget {
   }
 }
 
-class _Count extends StatelessWidget {
-  const _Count({required this.room, required this.dimmed});
+class _Metrics extends ConsumerWidget {
+  const _Metrics({required this.room});
 
   final RoomSnapshot room;
-  final bool dimmed;
 
   @override
-  Widget build(BuildContext context) {
-    final occupancy = room.occupancy;
-    if (occupancy == null) {
-      return Text(
-        room.hasCounter ? 'Waiting for first reading' : 'No sensor fitted',
-        style: context.text.bodyMuted,
-      );
-    }
-    return Opacity(
-      opacity: dimmed ? 0.5 : 1,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Text('${occupancy.count}', style: context.text.hero),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Text(
-              occupancy.count == 1 ? 'person inside' : 'people inside',
-              style: context.text.bodyMuted,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Metrics extends StatelessWidget {
-  const _Metrics({required this.room, required this.dimmed});
-
-  final RoomSnapshot room;
-  final bool dimmed;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final air = room.air;
+    final freshness = ref.watch(
+      freshnessProvider((air?.updatedAt, room.thresholds)),
+    );
+    final dimmed = freshness != Freshness.live;
     if (air == null) {
       return Text(
         room.hasAirNode ? 'Waiting for first reading' : 'No sensor fitted',
         style: context.text.bodyMuted,
       );
     }
-    return IntrinsicHeight(
+    final tiles = IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -177,6 +148,7 @@ class _Metrics extends StatelessWidget {
             flex: 11,
             child: MetricTile(
               label: 'CO2',
+              icon: SolarIconsOutline.cloud,
               value: '${air.co2Ppm}',
               unit: 'ppm',
               band: air.co2Band,
@@ -188,6 +160,7 @@ class _Metrics extends StatelessWidget {
             flex: 10,
             child: MetricTile(
               label: 'Temp',
+              icon: SolarIconsOutline.temperature,
               value: air.temperatureC.toStringAsFixed(1),
               unit: '°C',
               dimmed: dimmed,
@@ -198,6 +171,7 @@ class _Metrics extends StatelessWidget {
             flex: 10,
             child: MetricTile(
               label: 'Humidity',
+              icon: SolarIconsOutline.waterdrop,
               value: '${air.humidityPct.round()}',
               unit: '%',
               dimmed: dimmed,
@@ -205,6 +179,18 @@ class _Metrics extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (freshness != Freshness.offline) return tiles;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        tiles,
+        const SizedBox(height: 6),
+        Text(
+          'Air node offline, last values shown',
+          style: context.text.secondary,
+        ),
+      ],
     );
   }
 }

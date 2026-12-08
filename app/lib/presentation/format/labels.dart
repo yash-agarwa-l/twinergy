@@ -19,6 +19,17 @@ String roomStateLabel(RoomState state) => switch (state) {
 String roomTileLabel(RoomSnapshot room) =>
     shouldVerifyCount(room) ? 'Verify count' : roomStateLabel(room.state);
 
+/// Why the count is missing or old; null when it is live.
+String? counterNote(CounterHealth health) => switch (health) {
+  CounterHealth.ok => null,
+  CounterHealth.stale => 'Count is stale',
+  CounterHealth.offline => 'Counter offline',
+  CounterHealth.faulty => 'Counter fault',
+  CounterHealth.uncalibrated => 'Counter not calibrated',
+  CounterHealth.waiting => 'Waiting for count',
+  CounterHealth.notFitted => 'No counter',
+};
+
 String co2BandLabel(Co2Band band) => switch (band) {
   Co2Band.good => 'Good',
   Co2Band.elevated => 'Elevated',

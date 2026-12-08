@@ -19,6 +19,35 @@ Freshness roomFreshness(RoomSnapshot room, DateTime now) {
   return levels.reduce((a, b) => a.index <= b.index ? a : b);
 }
 
+enum CounterHealth {
+  ok,
+  stale,
+  offline,
+  faulty,
+  uncalibrated,
+  waiting,
+  notFitted;
+
+  /// The last number may be shown, greyed out unless it is [ok].
+  bool get hasUsableCount => this == ok || this == stale || this == offline;
+}
+
+CounterHealth counterHealth(RoomSnapshot room, DateTime now) {
+  final counter = room.devices
+      .where((d) => d.type == DeviceType.counter)
+      .firstOrNull;
+  if (counter == null) return CounterHealth.notFitted;
+  final occupancy = room.occupancy;
+  if (occupancy == null) return CounterHealth.waiting;
+  if (counter.sensorReady == false) return CounterHealth.faulty;
+  if (counter.baselineReady == false) return CounterHealth.uncalibrated;
+  return switch (freshnessAt(occupancy.updatedAt, now, room.thresholds)) {
+    Freshness.live => CounterHealth.ok,
+    Freshness.stale => CounterHealth.stale,
+    Freshness.offline => CounterHealth.offline,
+  };
+}
+
 bool needsAttention(RoomSnapshot room, DateTime now) {
   if (room.activeAlerts > 0) return true;
   final occupancy = room.occupancy;
@@ -49,7 +78,9 @@ bool matchesFilter(RoomSnapshot room, RoomFilter filter, DateTime now) =>
       RoomFilter.unconfirmed =>
         room.state == RoomState.likelyVacant || room.state == RoomState.unknown,
       RoomFilter.alert => needsAttention(room, now),
-      RoomFilter.offline => roomFreshness(room, now) == Freshness.offline,
+      RoomFilter.offline => room.devices.any(
+        (d) => deviceStatusAt(d, now, room.thresholds) == DeviceStatus.offline,
+      ),
     };
 
 int _compareNames(String a, String b) {

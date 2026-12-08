@@ -13,6 +13,7 @@ import '../../theme/app_tokens.dart';
 import '../../widgets/app_card.dart';
 import '../../widgets/co2_band_tag.dart';
 import '../../widgets/freshness_label.dart';
+import '../../widgets/people_count.dart';
 
 /// Latest of the room's readings, or null when nothing has arrived yet.
 DateTime? latestUpdate(RoomSnapshot room) {
@@ -43,12 +44,25 @@ class RoomTile extends ConsumerWidget {
     final dimmed = freshness != Freshness.live;
     final occupancy = room.occupancy;
     final air = room.air;
-    final label = roomTileLabel(room);
+    final airFreshness = ref.watch(
+      freshnessProvider((air?.updatedAt, room.thresholds)),
+    );
+    final health = ref.watch(counterHealthProvider(room));
+    final label = room.devices.isEmpty
+        ? 'No devices'
+        : freshness == Freshness.offline
+        ? 'Offline'
+        : roomTileLabel(room);
     final semantics = [
       room.name,
-      freshness == Freshness.offline ? 'Offline' : label,
-      if (occupancy != null) peopleCount(occupancy.count),
-      if (air != null) '${formatCo2(air.co2Ppm)}, ${co2BandLabel(air.co2Band)}',
+      label,
+      if (occupancy != null && health.hasUsableCount)
+        peopleCount(occupancy.count),
+      ?counterNote(health),
+      if (air != null && airFreshness == Freshness.offline)
+        'Air node offline'
+      else if (air != null)
+        '${formatCo2(air.co2Ppm)}, ${co2BandLabel(air.co2Band)}',
       if (freshness == Freshness.stale) 'Stale data',
       if (attention) 'Needs attention',
     ].join(', ');
@@ -69,15 +83,7 @@ class RoomTile extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 8),
-            Opacity(
-              opacity: dimmed ? 0.5 : 1,
-              child: occupancy == null
-                  ? Text(
-                      room.hasCounter ? 'Waiting for count' : 'No counter',
-                      style: context.text.bodyMuted,
-                    )
-                  : Text('${occupancy.count}', style: context.text.count),
-            ),
+            PeopleCount(room: room),
             const SizedBox(height: 6),
             Row(
               children: [
@@ -94,7 +100,7 @@ class RoomTile extends ConsumerWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    freshness == Freshness.offline ? 'Offline' : label,
+                    label,
                     style: context.text.secondaryMedium.copyWith(
                       color: dimmed
                           ? tokens.textMuted
@@ -112,8 +118,14 @@ class RoomTile extends ConsumerWidget {
                 room.hasAirNode ? 'Waiting for air data' : 'No air node',
                 style: context.text.secondary,
               )
+            else if (airFreshness == Freshness.offline)
+              Text('Air node offline', style: context.text.secondary)
             else
-              Co2BandTag(band: air.co2Band, ppm: air.co2Ppm, dimmed: dimmed),
+              Co2BandTag(
+                band: air.co2Band,
+                ppm: air.co2Ppm,
+                dimmed: airFreshness != Freshness.live,
+              ),
             const SizedBox(height: 8),
             FreshnessLabel(
               updatedAt: latestUpdate(room),
