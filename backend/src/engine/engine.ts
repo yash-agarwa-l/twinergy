@@ -82,7 +82,7 @@ export function createEngine(store: Store, bus: Bus) {
         usable: (status === 'online' || status === 'stale') && counterDev.baselineReady === 1,
         rawCount: rawCountOf(counterState),
         lastCrossingAt: store.events.lastCrossing(room.id, now),
-        zeroSince: store.counter.zeroSince(room.id, now),
+        zeroSince: store.counter.zeroSince(room.id, now, t.vacancyTimeoutMin * MINUTE_MS),
       }
     }
 
@@ -121,7 +121,7 @@ export function createEngine(store: Store, bus: Bus) {
       store.minutes.add(room.id, now, {
         count: counter?.usable ? Math.max(0, counter.rawCount) : undefined,
         occupied: result.state === 'occupied' || result.state === 'likely_occupied',
-        vacant: result.state === 'vacant' || result.state === 'likely_vacant',
+        vacant: result.state === 'vacant',
       })
     }
 

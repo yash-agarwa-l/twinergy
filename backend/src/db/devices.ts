@@ -14,6 +14,8 @@ export interface DeviceRow {
   uptimeMs: number | null
   prevSeen: number | null
   prevUptimeMs: number | null
+  rejectedSeen: number | null
+  rejectedUptimeMs: number | null
   timeSynced: number | null
   sensorReady: number | null
   baselineReady: number | null
@@ -21,6 +23,11 @@ export interface DeviceRow {
   lastPayload: string | null
   dupLastAt: number | null
   offlineReported: number
+}
+
+interface Observed {
+  receivedAt: number
+  uptimeMs: number
 }
 
 export interface SeenUpdate {
@@ -36,7 +43,8 @@ export interface SeenUpdate {
 
 const COLUMNS = `device_id AS deviceId, type, room_id AS roomId, ever_assigned AS everAssigned, firmware, rssi,
   first_seen AS firstSeen, last_seen AS lastSeen, uptime_ms AS uptimeMs, prev_seen AS prevSeen,
-  prev_uptime_ms AS prevUptimeMs, time_synced AS timeSynced, sensor_ready AS sensorReady,
+  prev_uptime_ms AS prevUptimeMs, rejected_seen AS rejectedSeen,
+  rejected_uptime_ms AS rejectedUptimeMs, time_synced AS timeSynced, sensor_ready AS sensorReady,
   baseline_ready AS baselineReady, calibration_suspect AS calibrationSuspect, last_payload AS lastPayload,
   dup_last_at AS dupLastAt, offline_reported AS offlineReported`
 
@@ -61,11 +69,19 @@ export function createDevicesRepo(db: DatabaseSync) {
     `UPDATE devices SET room_id = :roomId, ever_assigned = CASE WHEN :roomId IS NULL THEN ever_assigned ELSE 1 END
      WHERE device_id = :id`,
   )
-  const setChain = stmt(db, `UPDATE devices SET prev_seen = ?, prev_uptime_ms = ? WHERE device_id = ?`)
+  const setChain = stmt(
+    db,
+    `UPDATE devices SET prev_seen = ?, prev_uptime_ms = ?, rejected_seen = ?, rejected_uptime_ms = ? WHERE device_id = ?`,
+  )
   const setDup = stmt(db, `UPDATE devices SET dup_last_at = ? WHERE device_id = ?`)
   const setOffline = stmt(db, `UPDATE devices SET offline_reported = ? WHERE device_id = ?`)
   const setSuspect = stmt(db, `UPDATE devices SET calibration_suspect = ? WHERE device_id = ?`)
   const addRestart = stmt(db, `INSERT INTO device_restarts (device_id, at) VALUES (?, ?)`)
+  const dropRestart = stmt(
+    db,
+    `DELETE FROM device_restarts WHERE rowid = (SELECT MAX(rowid) FROM device_restarts WHERE device_id = ?)`,
+  )
+  const pruneRestarts = stmt(db, `DELETE FROM device_restarts WHERE at < ?`)
   const restarts = stmt<{ n: number }>(db, `SELECT COUNT(*) AS n FROM device_restarts WHERE device_id = ? AND at > ?`)
   const expired = stmt<{ deviceId: string }>(
     db,
@@ -96,12 +112,14 @@ export function createDevicesRepo(db: DatabaseSync) {
       })
     },
     setRoom: (id: string, roomId: string | null) => void setRoom.run({ id, roomId }),
-    setChain: (id: string, prevSeen: number | null, prevUptimeMs: number | null) =>
-      void setChain.run([prevSeen, prevUptimeMs, id]),
+    setChain: (id: string, prev: Observed | null, rejected: Observed | null) =>
+      void setChain.run([prev?.receivedAt ?? null, prev?.uptimeMs ?? null, rejected?.receivedAt ?? null, rejected?.uptimeMs ?? null, id]),
     setDup: (id: string, at: number) => void setDup.run([at, id]),
     setOfflineReported: (id: string, v: boolean) => void setOffline.run([v ? 1 : 0, id]),
     setCalibrationSuspect: (id: string, v: boolean) => void setSuspect.run([v ? 1 : 0, id]),
     addRestart: (id: string, at: number) => void addRestart.run([id, at]),
+    dropLastRestart: (id: string) => void dropRestart.run([id]),
+    pruneRestarts: (before: number) => pruneRestarts.run([before]).changes,
     restartsSince: (id: string, since: number) => restarts.get([id, since])?.n ?? 0,
     expireNeverAssigned(cutoff: number): string[] {
       const ids = expired.all([cutoff]).map((r) => r.deviceId)

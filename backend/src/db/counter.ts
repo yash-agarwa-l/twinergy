@@ -11,6 +11,8 @@ export interface CounterState {
   restartNumber: number | null
   offset: number
   lastSnapshotAt: number
+  /** JSON of the counts before the latest restart, kept so a duplicate-board finding can undo it */
+  beforeRestart: string | null
 }
 
 export interface NewSnapshot {
@@ -36,20 +38,20 @@ export const rawCountOf = (s: CounterState): number => totalEntries(s) - totalEx
 
 const STATE_COLUMNS = `device_id AS deviceId, session, carried_entries AS carriedEntries, carried_exits AS carriedExits,
   last_entries AS lastEntries, last_exits AS lastExits, restart_number AS restartNumber, count_offset AS offset,
-  last_snapshot_at AS lastSnapshotAt`
+  last_snapshot_at AS lastSnapshotAt, before_restart AS beforeRestart`
 
 export function createCounterRepo(db: DatabaseSync) {
   const get = stmt<CounterState>(db, `SELECT ${STATE_COLUMNS} FROM counter_state WHERE device_id = ?`)
   const save = stmt(
     db,
     `INSERT INTO counter_state (device_id, session, carried_entries, carried_exits, last_entries, last_exits,
-       restart_number, count_offset, last_snapshot_at)
+       restart_number, count_offset, last_snapshot_at, before_restart)
      VALUES (:deviceId, :session, :carriedEntries, :carriedExits, :lastEntries, :lastExits, :restartNumber, :offset,
-       :lastSnapshotAt)
+       :lastSnapshotAt, :beforeRestart)
      ON CONFLICT (device_id) DO UPDATE SET session = excluded.session, carried_entries = excluded.carried_entries,
        carried_exits = excluded.carried_exits, last_entries = excluded.last_entries, last_exits = excluded.last_exits,
        restart_number = excluded.restart_number, count_offset = excluded.count_offset,
-       last_snapshot_at = excluded.last_snapshot_at`,
+       last_snapshot_at = excluded.last_snapshot_at, before_restart = excluded.before_restart`,
   )
   const insert = stmt(
     db,
@@ -66,11 +68,23 @@ export function createCounterRepo(db: DatabaseSync) {
     `SELECT received_at AS t, raw_count AS rawCount FROM counter_snapshots
      WHERE room_id = ? AND received_at < ? ORDER BY received_at DESC LIMIT 1`,
   )
-  const zeroSince = stmt<{ t: number | null }>(
+  const lastPositive = stmt<{ t: number | null }>(
     db,
-    `SELECT MIN(received_at) AS t FROM counter_snapshots WHERE room_id = :room AND received_at <= :now
-       AND received_at > COALESCE((SELECT MAX(received_at) FROM counter_snapshots
-         WHERE room_id = :room AND received_at <= :now AND raw_count >= 1), -1)`,
+    `SELECT MAX(received_at) AS t FROM counter_snapshots
+     WHERE room_id = ? AND received_at >= ? AND received_at <= ? AND raw_count >= 1`,
+  )
+  const firstAfter = stmt<{ t: number | null }>(
+    db,
+    `SELECT MIN(received_at) AS t FROM counter_snapshots WHERE room_id = ? AND received_at > ? AND received_at <= ?`,
+  )
+  const firstFrom = stmt<{ t: number | null }>(
+    db,
+    `SELECT MIN(received_at) AS t FROM counter_snapshots WHERE room_id = ? AND received_at >= ? AND received_at <= ?`,
+  )
+  const countBefore = stmt<{ rawCount: number }>(
+    db,
+    `SELECT raw_count AS rawCount FROM counter_snapshots WHERE room_id = ? AND received_at < ?
+     ORDER BY received_at DESC LIMIT 1`,
   )
   const csv = stmt<{ t: number; deviceId: string; entries: number; exits: number; rawCount: number }>(
     db,
@@ -97,7 +111,18 @@ export function createCounterRepo(db: DatabaseSync) {
     },
     snapshotsBetween: (roomId: string, from: number, to: number) => between.all([roomId, from, to]),
     snapshotBefore: (roomId: string, t: number) => lastBefore.get([roomId, t]),
-    zeroSince: (roomId: string, now: number) => zeroSince.get({ room: roomId, now })?.t ?? null,
+    /**
+     * When the count last became <= 0, looking back at most windowMs: the result is clipped to the window start
+     * (meaning "zero for the whole window"), so the cost does not grow with how long the room has been empty.
+     */
+    zeroSince(roomId: string, now: number, windowMs: number): number | null {
+      const start = now - windowMs
+      const positive = lastPositive.get([roomId, start, now])?.t ?? null
+      if (positive !== null) return firstAfter.get([roomId, positive, now])?.t ?? null
+      const before = countBefore.get([roomId, start])
+      if (before) return before.rawCount >= 1 ? (firstFrom.get([roomId, start, now])?.t ?? null) : start
+      return firstFrom.get([roomId, start, now])?.t ?? null
+    },
     forExport: (roomId: string, from: number, to: number) => csv.all([roomId, from, to]),
     prune: (before: number) => prune.run([before]).changes,
   }

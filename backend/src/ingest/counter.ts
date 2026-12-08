@@ -4,8 +4,9 @@ import type { Engine } from '../engine/engine.js'
 import { trendOf } from '../engine/co2.js'
 import { MINUTE_MS } from '../time/ist.js'
 import { DEFAULT_THRESHOLDS } from '../types.js'
+import type { BootCheck } from '../engine/restart.js'
 import { checkBoot } from './boot.js'
-import type { IngestResult } from './air.js'
+import { offlineMs, type IngestResult } from './air.js'
 import { ensureDevice } from './register.js'
 
 export interface CounterReading {
@@ -36,7 +37,28 @@ function fresh(deviceId: string): CounterState {
     restartNumber: null,
     offset: 0,
     lastSnapshotAt: 0,
+    beforeRestart: null,
   }
+}
+
+type Saved = Pick<CounterState, 'carriedEntries' | 'carriedExits' | 'lastEntries' | 'lastExits' | 'session' | 'restartNumber'>
+
+function saveBeforeRestart(s: CounterState): string {
+  const saved: Saved = {
+    carriedEntries: s.carriedEntries,
+    carriedExits: s.carriedExits,
+    lastEntries: s.lastEntries,
+    lastExits: s.lastExits,
+    session: s.session,
+    restartNumber: s.restartNumber,
+  }
+  return JSON.stringify(saved)
+}
+
+function restoreBeforeRestart(s: CounterState): void {
+  if (s.beforeRestart === null) return
+  Object.assign(s, JSON.parse(s.beforeRestart) as Saved)
+  s.beforeRestart = null
 }
 
 export function ingestCounter(store: Store, engine: Engine, r: CounterReading, now: number): IngestResult {
@@ -47,13 +69,19 @@ export function ingestCounter(store: Store, engine: Engine, r: CounterReading, n
     const known = store.counter.get(r.deviceId)
     const state = known ?? fresh(r.deviceId)
 
-    let restarted: boolean
+    const dropped = known !== undefined && (r.entries < state.lastEntries || r.exits < state.lastExits)
+    let restarted = dropped
+    let kind: BootCheck['kind'] = 'first'
     if (r.uptimeMs !== null) {
-      const check = checkBoot(store, device, now, r.uptimeMs, r.restartNumber, state.restartNumber)
-      if (check.kind === 'duplicate') return true
-      restarted = check.restarted
-    } else {
-      restarted = known !== undefined && (r.entries < state.lastEntries || r.exits < state.lastExits)
+      const check = checkBoot(store, device, now, r.uptimeMs, r.restartNumber, state.restartNumber, offlineMs(store, device.roomId))
+      kind = check.kind
+      if (check.kind === 'duplicate' && !check.switchBack) return true
+      if (check.switchBack) {
+        restoreBeforeRestart(state)
+        store.devices.dropLastRestart(r.deviceId)
+      }
+      restarted = check.kind === 'first' ? dropped : check.restarted
+      if (check.kind === 'restart') state.beforeRestart = saveBeforeRestart(state)
     }
 
     const beforeEntries = totalEntries(state)
@@ -84,7 +112,7 @@ export function ingestCounter(store: Store, engine: Engine, r: CounterReading, n
       baselineReady: r.baselineReady,
       lastPayload: JSON.stringify(r.payload),
     })
-    if (restarted) store.devices.addRestart(r.deviceId, now)
+    if (restarted && kind !== 'duplicate') store.devices.addRestart(r.deviceId, now)
 
     const room = device.roomId
     if (room) {

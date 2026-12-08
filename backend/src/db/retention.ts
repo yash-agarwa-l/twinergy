@@ -10,6 +10,7 @@ export interface PruneResult {
   snapshots: number
   events: number
   minutes: number
+  restarts: number
   devices: string[]
 }
 
@@ -21,6 +22,7 @@ export function runRetention(store: Store, now: number): PruneResult {
     air: store.air.prune(raw),
     snapshots: store.counter.prune(raw),
     events: store.events.prune(raw),
+    restarts: store.devices.pruneRestarts(raw),
     minutes: store.minutes.prune(now - MINUTES_RETENTION_DAYS * DAY_MS),
     devices,
   }

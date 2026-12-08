@@ -29,6 +29,8 @@ CREATE TABLE IF NOT EXISTS devices (
   uptime_ms INTEGER,
   prev_seen INTEGER,
   prev_uptime_ms INTEGER,
+  rejected_seen INTEGER,
+  rejected_uptime_ms INTEGER,
   time_synced INTEGER,
   sensor_ready INTEGER,
   baseline_ready INTEGER,
@@ -68,7 +70,8 @@ CREATE TABLE IF NOT EXISTS counter_state (
   last_exits INTEGER NOT NULL DEFAULT 0,
   restart_number INTEGER,
   count_offset INTEGER NOT NULL DEFAULT 0,
-  last_snapshot_at INTEGER NOT NULL DEFAULT 0
+  last_snapshot_at INTEGER NOT NULL DEFAULT 0,
+  before_restart TEXT
 );
 
 CREATE TABLE IF NOT EXISTS counter_snapshots (

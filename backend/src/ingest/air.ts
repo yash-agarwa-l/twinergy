@@ -1,9 +1,14 @@
 import type { Store } from '../db/store.js'
 import type { Engine } from '../engine/engine.js'
 import { parseTimestamp } from '../time/ist.js'
+import { DEFAULT_THRESHOLDS } from '../types.js'
 import { checkBoot } from './boot.js'
 import { ensureDevice } from './register.js'
 import type { AirPayload } from './schemas.js'
+
+export function offlineMs(store: Store, roomId: string | null): number {
+  return (roomId ? (store.rooms.get(roomId)?.thresholds ?? DEFAULT_THRESHOLDS) : DEFAULT_THRESHOLDS).offlineAfterSec * 1000
+}
 
 export interface IngestResult {
   rejected: boolean
@@ -16,9 +21,10 @@ export function ingestAir(store: Store, engine: Engine, p: AirPayload, now: numb
     roomId = device.roomId
     const uptime = p.uptime_ms ?? null
     if (uptime !== null) {
-      const check = checkBoot(store, device, now, uptime, null, null)
-      if (check.kind === 'duplicate') return true
-      if (check.kind === 'restart') store.devices.addRestart(device.deviceId, now)
+      const check = checkBoot(store, device, now, uptime, null, null, offlineMs(store, device.roomId))
+      if (check.kind === 'duplicate' && !check.switchBack) return true
+      if (check.switchBack) store.devices.dropLastRestart(device.deviceId)
+      else if (check.kind === 'restart') store.devices.addRestart(device.deviceId, now)
     }
 
     const deviceTime = p.timestamp ? parseTimestamp(p.timestamp) : null
