@@ -63,6 +63,9 @@ class LiveRoomsNotifier extends Notifier<LiveRoomsState> {
   LiveRoomsState build() {
     final hub = ref.watch(liveHubProvider);
     _socketUp = hub.connected;
+    _pollFailed = false;
+    _fetching = false;
+    _newestServerTime = null;
     final messages = hub.messages.listen(_onMessage);
     final timer = Timer.periodic(_pollEvery, (_) {
       if (!_socketUp && ref.read(appActiveProvider)) refresh();
@@ -84,6 +87,8 @@ class LiveRoomsNotifier extends Notifier<LiveRoomsState> {
   Future<void> refresh() async {
     if (_fetching) return;
     _fetching = true;
+    // After a change of server this is the old ref, so a late reply is dropped.
+    final ref = this.ref;
     try {
       final list = await ref.read(roomRepositoryProvider).getRooms();
       if (!ref.mounted) return;
@@ -105,7 +110,7 @@ class LiveRoomsNotifier extends Notifier<LiveRoomsState> {
       _pollFailed = true;
       state = state.copyWith(error: () => failure, link: _link());
     } finally {
-      _fetching = false;
+      if (ref.mounted) _fetching = false;
     }
   }
 
