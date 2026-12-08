@@ -6,28 +6,29 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../domain/entities/live_message.dart';
 import '../domain/repositories/live_feed.dart';
+import 'api_client.dart';
 import 'dto/history_dto.dart';
 import 'dto/json_utils.dart';
 import 'dto/room_dto.dart';
 
 /// The server pings every 10 s, so 15 s of silence means the connection is dead.
 const _silenceLimit = Duration(seconds: 15);
+const _connectLimit = Duration(seconds: 10);
 const _maxBackoff = Duration(seconds: 30);
 
 class LiveSocket implements LiveFeed {
   LiveSocket(String baseUrl)
-    : _uri = Uri.parse(
-        '${baseUrl.replaceFirst(RegExp('^http'), 'ws')}/api/live',
-      );
+    : _url =
+          '${normalizeBaseUrl(baseUrl).replaceFirst(RegExp('^http'), 'ws')}/api/live';
 
-  final Uri _uri;
+  final String _url;
 
   @override
   Stream<LiveMessage> connect() {
     late final StreamController<LiveMessage> controller;
     _Session? session;
     controller = StreamController<LiveMessage>(
-      onListen: () => session = _Session(_uri, controller.add)..start(),
+      onListen: () => session = _Session(_url, controller.add)..start(),
       onCancel: () => session?.close(),
     );
     return controller.stream;
@@ -35,9 +36,9 @@ class LiveSocket implements LiveFeed {
 }
 
 class _Session {
-  _Session(this._uri, this._emit);
+  _Session(this._url, this._emit);
 
-  final Uri _uri;
+  final String _url;
   final void Function(LiveMessage) _emit;
 
   WebSocketChannel? _channel;
@@ -49,10 +50,16 @@ class _Session {
   int _attempt = 0;
 
   Future<void> start() async {
-    final channel = WebSocketChannel.connect(_uri);
+    final WebSocketChannel channel;
+    try {
+      channel = WebSocketChannel.connect(Uri.parse(_url));
+    } on Object {
+      _lost();
+      return;
+    }
     _channel = channel;
     try {
-      await channel.ready;
+      await channel.ready.timeout(_connectLimit);
     } on Object {
       if (_channel == channel) _lost();
       return;

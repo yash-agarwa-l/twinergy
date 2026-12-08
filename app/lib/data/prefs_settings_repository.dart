@@ -32,7 +32,12 @@ class PrefsSettingsRepository implements SettingsRepository {
 
   @override
   Future<void> save(AppSettings settings) async {
-    await _prefs.setString('baseUrl', settings.baseUrl);
+    // Storing the default would pin it, so a build with another API_URL would not apply.
+    if (settings.baseUrl == defaultBaseUrl) {
+      await _prefs.remove('baseUrl');
+    } else {
+      await _prefs.setString('baseUrl', settings.baseUrl);
+    }
     await _prefs.setString('adminKey', settings.adminKey);
     await _prefs.setString('displayName', settings.displayName);
     await _prefs.setString('themeMode', settings.themeMode.name);

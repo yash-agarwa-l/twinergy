@@ -63,14 +63,15 @@ class ApiClient {
   void close() => _http.close();
 
   Map<String, dynamic> _json(http.Response response) {
-    final body = jsonDecode(utf8.decode(response.bodyBytes));
-    if (body is! Map<String, dynamic>) {
+    try {
+      return jsonDecode(utf8.decode(response.bodyBytes))
+          as Map<String, dynamic>;
+    } on Object {
       throw const Failure(
         FailureKind.unknown,
-        'The server sent an unexpected reply.',
+        'This address answers, but not as a Twinergy server. Check it in Settings.',
       );
     }
-    return body;
   }
 
   Future<http.Response> _send(
@@ -83,9 +84,14 @@ class ApiClient {
       for (final e in query.entries)
         if (e.value != null) e.key: e.value!,
     };
-    final uri = Uri.parse(
-      '$baseUrl$path',
-    ).replace(queryParameters: params.isEmpty ? null : params);
+    final base = Uri.tryParse('$baseUrl$path');
+    if (base == null || base.host.isEmpty) {
+      throw const Failure(
+        FailureKind.invalid,
+        'The server address is not valid. Check it in Settings.',
+      );
+    }
+    final uri = base.replace(queryParameters: params.isEmpty ? null : params);
     final request = http.Request(method, uri)
       ..headers['accept'] = 'application/json';
     if (adminKey.isNotEmpty) request.headers['x-admin-key'] = adminKey;
