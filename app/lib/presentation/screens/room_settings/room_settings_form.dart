@@ -207,7 +207,7 @@ class _RoomSettingsFormState extends ConsumerState<RoomSettingsForm> {
                 const SizedBox(height: 16),
               ],
               PrimaryButton(
-                label: dirty ? 'Save changes' : 'Saved',
+                label: 'Save changes',
                 icon: SolarIconsOutline.diskette,
                 expand: true,
                 loading: _saving,

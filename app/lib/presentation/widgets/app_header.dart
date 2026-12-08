@@ -57,7 +57,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
                             icon: SolarIconsOutline.arrowLeft,
                             label: 'Back',
                             onPressed: () => context.canPop()
-                                ? context.pop()
+                                ? Navigator.of(context).maybePop()
                                 : context.go(Routes.overview),
                           ),
                         )
