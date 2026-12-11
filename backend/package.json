@@ -11,7 +11,8 @@
     "demo": "tsx src/demo/main.ts",
     "build": "tsc",
     "start": "node dist/main.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "setup": "tsx src/tools/setup.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",

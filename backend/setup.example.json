@@ -1,0 +1,11 @@
+{
+  "rooms": [
+    {
+      "hostel": "Block J",
+      "floor": 4,
+      "name": "J412",
+      "capacity": 4,
+      "devices": ["Twinergy_ESP32_01", "Twinergy_Counter_01"]
+    }
+  ]
+}
