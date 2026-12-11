@@ -57,20 +57,23 @@ Without keys, anyone on the network can change settings and post readings. That 
 
 ## Run it in the cloud (Azure Container Instances)
 
-`backend/Dockerfile` builds the server image. Build it for x86, because Container Instances run on x86:
+`backend/Dockerfile` builds the server image for x86, which Container Instances need.
 
-```sh
-docker build --platform linux/amd64 -t <dockerhub-user>/twinergy-backend:1 backend
-docker push <dockerhub-user>/twinergy-backend:1
-```
+GitHub builds the image on every push to `main` that changes `backend/` (`.github/workflows/backend-image.yml`) and publishes it as `ghcr.io/yash-agarwa-l/twinergy-backend`, tagged `latest` and with the commit id. The first time, open the package's settings on GitHub and set its visibility to **Public**; GitHub makes new packages private, and Azure cannot pull a private image without a login.
 
-Then create a container instance from that image with 1 vCPU and 1 GB, a public DNS name label, port 3000 over TCP, and restart policy Always. Set `ADMIN_KEY` and `DEVICE_API_KEY` as secure environment variables; keys never go in the image. Check `http://<dns-name>.<region>.azurecontainer.io:3000/api/health`, then use that address on the boards and in the app's Settings.
+Then create a container instance from `ghcr.io/yash-agarwa-l/twinergy-backend:<commit id>` with 1 vCPU and 1 GB, a public DNS name label, port 3000 over TCP, and restart policy Always. Set `ADMIN_KEY` and `DEVICE_API_KEY` as secure environment variables; keys never go in the image. Check `http://<dns-name>.<region>.azurecontainer.io:3000/api/health`, then use that address on the boards and in the app's Settings.
 
 Limits of this setup:
 - **Data is lost** when the container restarts or is recreated. Mounting an Azure file share does not help, because SQLite cannot lock files there. A small VM running Docker keeps its data.
 - **Plain HTTP only**, so the keys travel unencrypted. That is acceptable for a demo, not for the hostel.
 - **No polling:** the cloud cannot reach a counter on the hostel network, so the counter must post to `/api/counter-data` itself.
-- **Every redeploy starts empty:** rooms and assignments have to be created again, and the CO2 drift check stays off for the first 6 hours, until the empty level is learned.
+- **Every redeploy starts empty.** Put your rooms and board IDs in a file like [`backend/setup.example.json`](backend/setup.example.json) and run
+  ```sh
+  cd backend
+  TWINERGY_URL=http://<dns-name>.<region>.azurecontainer.io:3000 ADMIN_KEY=... npm run setup -- setup.json
+  ```
+  It creates missing rooms, waits up to 5 minutes for boards that have not sent data yet, and assigns them. Running it again changes nothing. Assigning a counter starts that room's count at 0.
+- **The CO2 drift check is off for the first 6 hours** after each start, until the room's empty level is learned. Show the drifted-count case with `npm run demo` instead.
 - **Billing:** a running container is billed per second. Stop it between demos.
 
 ## Build the Android app
