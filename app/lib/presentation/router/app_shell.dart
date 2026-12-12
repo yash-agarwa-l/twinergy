@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../application/alerts_provider.dart';
 import '../widgets/app_bottom_bar.dart';
+import '../widgets/breakpoints.dart';
 import '../widgets/shell_scope.dart';
 
 /// Four tabs that keep their own scroll position and navigation state.
@@ -14,6 +15,7 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (Breakpoints.hasSidebar(context)) return shell;
     final alerts = ref.watch(activeAlertCountProvider);
     return ShellScope(
       child: Stack(

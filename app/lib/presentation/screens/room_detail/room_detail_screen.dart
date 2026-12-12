@@ -12,6 +12,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/app_icon_button.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/page_scaffold.dart';
+import '../../widgets/split_columns.dart';
 import '../../widgets/skeleton.dart';
 import 'air_panel.dart';
 import 'device_strip.dart';
@@ -54,6 +55,7 @@ class RoomDetailScreen extends ConsumerWidget {
     return PageScaffold(
       title: room.name,
       showBack: true,
+      maxWidth: AppSpace.wideMaxWidth,
       onRefresh: () => _refresh(ref),
       actions: [
         AppIconButton(
@@ -68,18 +70,24 @@ class RoomDetailScreen extends ConsumerWidget {
         ),
       ],
       children: [
-        OccupancyPanel(room: room),
-        gap,
-        AirPanel(room: room),
-        VentilationHint(room: room),
-        gap,
-        LiveChartSection(roomId: roomId),
-        gap,
-        DeviceStrip(room: room),
-        gap,
-        EventLog(roomId: roomId),
-        gap,
-        ResetCountSection(room: room),
+        SplitColumns(
+          gap: gap,
+          left: [
+            OccupancyPanel(room: room),
+            gap,
+            AirPanel(room: room),
+            VentilationHint(room: room),
+            gap,
+            LiveChartSection(roomId: roomId),
+          ],
+          right: [
+            DeviceStrip(room: room),
+            gap,
+            EventLog(roomId: roomId),
+            gap,
+            ResetCountSection(room: room),
+          ],
+        ),
       ],
     );
   }

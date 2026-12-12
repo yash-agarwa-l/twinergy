@@ -5,6 +5,8 @@ import '../application/settings_provider.dart';
 import '../domain/entities/app_settings.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
+import 'widgets/app_side_nav.dart';
+import 'widgets/breakpoints.dart';
 
 class TwinergyApp extends ConsumerWidget {
   const TwinergyApp({super.key});
@@ -12,6 +14,7 @@ class TwinergyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(settingsProvider.select((s) => s.themeMode));
+    final router = ref.watch(routerProvider);
     return MaterialApp.router(
       title: 'Twinergy',
       debugShowCheckedModeBanner: false,
@@ -22,9 +25,18 @@ class TwinergyApp extends ConsumerWidget {
         ThemeModeSetting.light => ThemeMode.light,
         ThemeModeSetting.dark => ThemeMode.dark,
       },
-      routerConfig: ref.watch(routerProvider),
-      builder: (context, child) =>
-          MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!),
+      routerConfig: router,
+      builder: (context, child) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: Breakpoints.hasSidebar(context)
+            ? Row(
+                children: [
+                  AppSideNav(router: router),
+                  Expanded(child: child!),
+                ],
+              )
+            : child!,
+      ),
     );
   }
 }

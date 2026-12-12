@@ -9,6 +9,7 @@ import '../../../domain/entities/enums.dart';
 import '../../router/routes.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/error_state.dart';
+import '../../widgets/breakpoints.dart';
 import '../../widgets/page_scaffold.dart';
 import '../../widgets/skeleton.dart';
 import 'active_alerts.dart';
@@ -40,11 +41,20 @@ class OverviewScreen extends ConsumerWidget {
       ),
     );
     Future<void> refresh() => _refresh(ref);
+    // The side navigation already shows the wordmark.
+    final title = Breakpoints.hasSidebar(context) ? 'Overview' : null;
+    const width = AppSpace.wideMaxWidth;
     switch (status) {
       case _Status.loading:
-        return const PageScaffold(children: [LoadingSkeleton(cards: 4)]);
+        return PageScaffold(
+          title: title,
+          maxWidth: width,
+          children: const [LoadingSkeleton(cards: 4)],
+        );
       case _Status.error:
         return PageScaffold(
+          title: title,
+          maxWidth: width,
           onRefresh: refresh,
           children: [
             ErrorState.fromError(
@@ -55,6 +65,8 @@ class OverviewScreen extends ConsumerWidget {
         );
       case _Status.empty:
         return PageScaffold(
+          title: title,
+          maxWidth: width,
           onRefresh: refresh,
           children: [
             NoRoomsState(onOpenDevices: () => context.go(Routes.devices)),
@@ -62,6 +74,8 @@ class OverviewScreen extends ConsumerWidget {
         );
       case _Status.ready:
         return PageScaffold(
+          title: title,
+          maxWidth: width,
           onRefresh: refresh,
           slivers: [
             const SliverToBoxAdapter(child: ActiveAlertsSection()),

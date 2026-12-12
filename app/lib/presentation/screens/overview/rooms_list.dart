@@ -30,16 +30,26 @@ class _RoomsRow extends _Row {
   final List<String> ids;
 }
 
-List<_Row> _flatten(List<HostelGroup> groups, {required bool showHostel}) {
+/// Two tiles a row on phones, up to four on wide windows.
+int roomColumns(double width) => (width / 260).floor().clamp(2, 4);
+
+List<_Row> _flatten(
+  List<HostelGroup> groups, {
+  required bool showHostel,
+  required int columns,
+}) {
   final rows = <_Row>[];
   for (final group in groups) {
     if (showHostel) rows.add(_HostelRow(group.hostel));
     for (final floor in group.floors) {
       rows.add(_FloorRow(floor.floor));
       final rooms = floor.rooms;
-      for (var i = 0; i < rooms.length; i += 2) {
+      for (var i = 0; i < rooms.length; i += columns) {
         rows.add(
-          _RoomsRow([rooms[i].id, if (i + 1 < rooms.length) rooms[i + 1].id]),
+          _RoomsRow([
+            for (var j = i; j < i + columns && j < rooms.length; j++)
+              rooms[j].id,
+          ]),
         );
       }
     }
@@ -81,7 +91,20 @@ class RoomsSliver extends ConsumerWidget {
         ),
       );
     }
-    final rows = _flatten(data.groups, showHostel: true);
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final columns = roomColumns(constraints.crossAxisExtent);
+        final rows = _flatten(
+          data.groups,
+          showHostel: true,
+          columns: columns,
+        );
+        return _list(rows, columns);
+      },
+    );
+  }
+
+  Widget _list(List<_Row> rows, int columns) {
     return SliverList.builder(
       itemCount: rows.length,
       itemBuilder: (context, i) {
@@ -107,13 +130,14 @@ class RoomsSliver extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: buildTile(ids[0])),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ids.length > 1
-                        ? buildTile(ids[1])
-                        : const SizedBox.shrink(),
-                  ),
+                  for (var c = 0; c < columns; c++) ...[
+                    if (c > 0) const SizedBox(width: 12),
+                    Expanded(
+                      child: c < ids.length
+                          ? buildTile(ids[c])
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -10,6 +10,9 @@ abstract final class AppSpace {
 
   static const maxWidth = 560.0;
 
+  /// Page width for dashboards (overview, room, history) on wide screens.
+  static const wideMaxWidth = 1120.0;
+
   /// Smallest touch target.
   static const touch = 48.0;
 }

@@ -7,6 +7,7 @@ import '../../../application/room_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/error_state.dart';
 import '../../widgets/page_scaffold.dart';
+import '../../widgets/split_columns.dart';
 import '../../widgets/section_header.dart';
 import '../../widgets/skeleton.dart';
 import 'daily_section.dart';
@@ -49,19 +50,24 @@ class HistoryScreen extends ConsumerWidget {
     return PageScaffold(
       title: '$name history',
       showBack: true,
+      maxWidth: AppSpace.wideMaxWidth,
       onRefresh: () => _refresh(ref),
       children: [
         RangePicker(roomId: roomId),
         const SizedBox(height: 4),
         HistoryChartSection(roomId: roomId),
         historyGap,
-        HeatmapSection(roomId: roomId),
-        historyGap,
-        DailySection(roomId: roomId),
-        historyGap,
-        const SectionHeader('Export'),
-        const SizedBox(height: AppSpace.header),
-        ExportSection(roomId: roomId),
+        SplitColumns(
+          gap: historyGap,
+          left: [HeatmapSection(roomId: roomId)],
+          right: [
+            DailySection(roomId: roomId),
+            historyGap,
+            const SectionHeader('Export'),
+            const SizedBox(height: AppSpace.header),
+            ExportSection(roomId: roomId),
+          ],
+        ),
       ],
     );
   }

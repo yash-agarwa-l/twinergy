@@ -17,6 +17,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
     this.title,
     this.showBack = false,
     this.actions = const [],
+    this.maxWidth = AppSpace.maxWidth,
   });
 
   static const height = 56.0;
@@ -26,6 +27,9 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
 
   /// Usually AppIconButtons.
   final List<Widget> actions;
+
+  /// Matches the page column below it.
+  final double maxWidth;
 
   @override
   Size get preferredSize => const Size.fromHeight(height);
@@ -45,7 +49,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
             bottom: false,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: AppSpace.maxWidth),
+                constraints: BoxConstraints(maxWidth: maxWidth),
                 child: SizedBox(
                   height: height,
                   child: Row(

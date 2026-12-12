@@ -6,7 +6,7 @@ import 'app_header.dart';
 import 'connection_banner.dart';
 import 'shell_scope.dart';
 
-/// Every screen is a PageScaffold: blurred header, a column capped at 560 px, 24 px page
+/// Every screen is a PageScaffold: blurred header, a column capped at [maxWidth], 24 px page
 /// padding, the connection banner and optional pull to refresh. Give either [children]
 /// (boxes) or [slivers] (for long lists); space sections with AppSpace.section.
 class PageScaffold extends StatelessWidget {
@@ -18,6 +18,7 @@ class PageScaffold extends StatelessWidget {
     this.onRefresh,
     this.children,
     this.slivers,
+    this.maxWidth = AppSpace.maxWidth,
   }) : assert(
          (children == null) != (slivers == null),
          'Give children or slivers',
@@ -33,6 +34,9 @@ class PageScaffold extends StatelessWidget {
   final List<Widget>? children;
   final List<Widget>? slivers;
 
+  /// Column width; dashboards pass AppSpace.wideMaxWidth to use wide windows.
+  final double maxWidth;
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -43,11 +47,16 @@ class PageScaffold extends StatelessWidget {
         AppSpace.page;
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: AppHeader(title: title, showBack: showBack, actions: actions),
+      appBar: AppHeader(
+        title: title,
+        showBack: showBack,
+        actions: actions,
+        maxWidth: maxWidth,
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final side =
-              (constraints.maxWidth - AppSpace.maxWidth).clamp(
+              (constraints.maxWidth - maxWidth).clamp(
                     0,
                     double.infinity,
                   ) /
