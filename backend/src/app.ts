@@ -1,6 +1,9 @@
 import cors from '@fastify/cors'
+import fastifyStatic from '@fastify/static'
 import websocket from '@fastify/websocket'
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { Bus } from './bus.js'
 import type { Config } from './config.js'
 import type { Deps } from './deps.js'
@@ -45,7 +48,26 @@ export async function buildApp(config: Config): Promise<App> {
     req.log.error(err)
     return reply.status(500).send(errorBody('internal_error', 'Unexpected error'))
   })
-  server.setNotFoundHandler((_req, reply) => reply.status(404).send(errorBody('not_found', 'Route not found')))
+  // The web app, when built into webDir, is served from the same address as the API,
+  // so the browser needs no CORS and no second host.
+  const webDir = resolve(config.webDir)
+  const hasWeb = existsSync(resolve(webDir, 'index.html'))
+  if (hasWeb) {
+    await server.register(fastifyStatic, {
+      root: webDir,
+      wildcard: false,
+      cacheControl: false,
+      setHeaders: (res, path) => {
+        // index.html and the bootstrap scripts must update on each deploy; hashed assets can be cached.
+        const always = /(index\.html|flutter_bootstrap\.js|flutter_service_worker\.js|version\.json|main\.dart\.js)$/
+        res.setHeader('Cache-Control', always.test(path) ? 'no-cache' : 'public, max-age=3600')
+      },
+    })
+  }
+  server.setNotFoundHandler((req, reply) => {
+    if (hasWeb && req.method === 'GET' && !req.url.startsWith('/api/')) return reply.sendFile('index.html')
+    return reply.status(404).send(errorBody('not_found', 'Route not found'))
+  })
 
   server.get('/api/health', async () => ({ ok: true, serverTime: new Date().toISOString() }))
   deviceRoutes(server, deps)

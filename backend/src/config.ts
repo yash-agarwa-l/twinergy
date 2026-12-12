@@ -10,6 +10,8 @@ export interface Config {
   adminKey: string | null
   deviceApiKey: string | null
   counterPoll: CounterPollTarget[]
+  /** Folder with the built web app; served at / when it exists. */
+  webDir: string
 }
 
 function parsePoll(raw: string): CounterPollTarget[] {
@@ -34,5 +36,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminKey: env.ADMIN_KEY || null,
     deviceApiKey: env.DEVICE_API_KEY || null,
     counterPoll: parsePoll(env.COUNTER_POLL ?? ''),
+    webDir: env.WEB_DIR || 'public',
   }
 }
