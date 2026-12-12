@@ -18,6 +18,8 @@ class PrefsSettingsRepository implements SettingsRepository {
   @override
   String get defaultBaseUrl {
     if (_definedUrl.isNotEmpty) return normalizeBaseUrl(_definedUrl);
+    // The website is served by the backend itself, so it talks to where it came from.
+    if (kIsWeb && kReleaseMode) return normalizeBaseUrl(Uri.base.origin);
     if (kReleaseMode) return _cloudUrl;
     final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     return android ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
