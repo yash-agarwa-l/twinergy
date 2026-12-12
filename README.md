@@ -61,7 +61,9 @@ Without keys, anyone on the network can change settings and post readings. That 
 
 GitHub builds the image on every push to `main` that changes `backend/` (`.github/workflows/backend-image.yml`) and publishes it as `ghcr.io/yash-agarwa-l/twinergy-backend`, tagged `latest` and with the commit id. The first time, open the package's settings on GitHub and set its visibility to **Public**; GitHub makes new packages private, and Azure cannot pull a private image without a login.
 
-Then create a container instance from `ghcr.io/yash-agarwa-l/twinergy-backend:<commit id>` with 1 vCPU and 1 GB, a public DNS name label, port 3000 over TCP, and restart policy Always. Set `ADMIN_KEY` and `DEVICE_API_KEY` as secure environment variables; keys never go in the image. Check `http://<dns-name>.<region>.azurecontainer.io:3000/api/health`, then use that address on the boards and in the app's Settings.
+To deploy from the terminal, install the Azure CLI (`brew install azure-cli`), run `az login`, then `backend/deploy-azure.sh`. It creates the resource group and container, generates the keys (kept in `backend/.azure-keys`, not committed), waits for the server to answer and, if `backend/setup.json` exists, restores the rooms. Running it again redeploys at the same address with the same keys.
+
+To do it by hand instead, create a container instance from `ghcr.io/yash-agarwa-l/twinergy-backend:<commit id>` with 1 vCPU and 1 GB, a public DNS name label, port 3000 over TCP, and restart policy Always. Set `ADMIN_KEY` and `DEVICE_API_KEY` as secure environment variables; keys never go in the image. Check `http://<dns-name>.<region>.azurecontainer.io:3000/api/health`, then use that address on the boards and in the app's Settings.
 
 Limits of this setup:
 - **Data is lost** when the container restarts or is recreated. Mounting an Azure file share does not help, because SQLite cannot lock files there. A small VM running Docker keeps its data.
