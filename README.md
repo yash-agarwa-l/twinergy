@@ -85,7 +85,7 @@ cd app
 flutter build apk --release --dart-define=API_URL=http://<server>:3000
 ```
 
-`API_URL` is the default server; it can be changed in Settings. The release build is signed with the debug key, which is enough for installing it by hand but not for the Play Store.
+Without `API_URL`, release builds use the Azure server `http://twinergy-2953b1.indiasouthcentral.azurecontainer.io:3000` and debug builds use the local backend. Either can be changed in Settings. The release build is signed with the debug key, which is enough for installing it by hand but not for the Play Store.
 
 ## Code structure
 

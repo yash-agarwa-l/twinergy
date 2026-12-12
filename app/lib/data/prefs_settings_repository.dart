@@ -7,6 +7,9 @@ import 'api_client.dart';
 
 const _definedUrl = String.fromEnvironment('API_URL');
 
+/// The Azure Container Instances server; release builds use it unless API_URL is given.
+const _cloudUrl = 'http://twinergy-2953b1.indiasouthcentral.azurecontainer.io:3000';
+
 class PrefsSettingsRepository implements SettingsRepository {
   PrefsSettingsRepository(this._prefs);
 
@@ -15,6 +18,7 @@ class PrefsSettingsRepository implements SettingsRepository {
   @override
   String get defaultBaseUrl {
     if (_definedUrl.isNotEmpty) return normalizeBaseUrl(_definedUrl);
+    if (kReleaseMode) return _cloudUrl;
     final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     return android ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
   }
